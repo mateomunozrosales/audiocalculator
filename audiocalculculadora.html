@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Calculator - Pit Wall Edition</title>
+    <style>
+        :root {
+            --carbon: #1a1a1a;
+            --f1-red: #e10600;
+            --f1-green: #00ff00;
+            --silver: #bbbbbb;
+        }
+
+        body {
+            background-color: #0b0b0b;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            color: white;
+        }
+
+        .calculator {
+            background: var(--carbon);
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #333;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.9);
+            width: 380px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .header-label {
+            color: #666;
+            font-size: 10px;
+            margin-bottom: 8px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        #display {
+            width: 100%;
+            height: 75px;
+            background: #000;
+            color: #fff;
+            text-align: right;
+            font-size: 34px;
+            border: none;
+            margin-bottom: 20px;
+            padding: 15px;
+            box-sizing: border-box;
+            border-bottom: 4px solid var(--f1-red);
+            font-family: 'Courier New', monospace;
+            border-radius: 4px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        button {
+            padding: 15px 5px;
+            font-size: 13px;
+            font-weight: 900;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            background: #333;
+            transition: all 0.1s ease;
+            text-transform: uppercase;
+            box-shadow: 0 3px 0 #1a1a1a;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #1a1a1a;
+        }
+
+        /* Colores de Equipos Oficiales */
+        .btn-1 { background-color: #0600ef; } /* Red Bull */
+        .btn-2 { background-color: #00d2be; } /* Mercedes */
+        .btn-3 { background-color: #dc0000; } /* Ferrari */
+        .btn-4 { background-color: #ff8700; } /* McLaren */
+        .btn-5 { background-color: #006f62; } /* Aston Martin */
+        .btn-6 { background-color: #0090ff; } /* Alpine */
+        .btn-7 { background-color: #005aff; } /* Williams */
+        .btn-8 { background-color: #6692ff; } /* RB */
+        .btn-9 { background-color: #52e252; color: #000; } /* Sauber */
+        .btn-0 { background-color: #ffffff; color: #000; } /* Haas */
+
+        .op { background-color: var(--f1-red); }
+        .sci { background-color: #444; color: var(--silver); }
+        .clear { background-color: #666; grid-column: span 2; }
+        .equal { background: linear-gradient(to right, var(--f1-red), #900); grid-column: span 3; }
+
+        /* Capa de Animación de Carrera */
+        #animation-layer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            z-index: 100;
+        }
+
+        .lights-container {
+            display: flex;
+            gap: 25px;
+            position: absolute;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #111;
+            padding: 20px;
+            border-radius: 10px;
+            border: 3px solid #333;
+        }
+
+        .light {
+            width: 60px;
+            height: 60px;
+            background: #222;
+            border-radius: 50%;
+            border: 4px solid #444;
+        }
+
+        .light.red {
+            background: #ff0000;
+            box-shadow: 0 0 30px #ff0000;
+        }
+
+        .light.green {
+            background: var(--f1-green);
+            box-shadow: 0 0 40px var(--f1-green);
+        }
+
+        #car-container {
+            position: absolute;
+            right: -300px; 
+            font-size: 80px;
+            transition: right 2.5s cubic-bezier(0.25, 0.46, 0.45, 0.94); 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 101;
+            transform: scaleX(-1); 
+        }
+
+        .result-bubble {
+            background: #fff;
+            color: #000;
+            padding: 10px 25px;
+            border-radius: 15px;
+            font-size: 28px;
+            font-weight: 900;
+            margin-bottom: 15px;
+            border: 4px solid var(--f1-red);
+            transform: scaleX(-1);
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <div class="header-label">F1 Pit Wall Data Unit</div>
+    <input type="text" id="display" readonly value="0">
+    <div class="grid">
+        <button class="sci" onclick="addToDisplay('Math.sin(')">sin</button>
+        <button class="sci" onclick="addToDisplay('Math.cos(')">cos</button>
+        <button class="sci" onclick="addToDisplay('Math.sqrt(')">√</button>
+        <button class="sci" onclick="addToDisplay('Math.log10(')">log</button>
+        <button class="sci" onclick="addToDisplay('**')">^</button>
+
+        <button class="clear" onclick="clearDisplay()">PIT STOP (C)</button>
+        <button class="sci" onclick="addToDisplay('(')">(</button>
+        <button class="sci" onclick="addToDisplay(')')">)</button>
+        <button class="op" onclick="addToDisplay('/')">÷</button>
+
+        <button class="btn-7" onclick="handleInput('7', 7)">7</button>
+        <button class="btn-8" onclick="handleInput('8', 8)">8</button>
+        <button class="btn-9" onclick="handleInput('9', 9)">9</button>
+        <button class="op" onclick="addToDisplay('*')">×</button>
+        <button class="sci" onclick="addToDisplay('Math.PI')">π</button>
+
+        <button class="btn-4" onclick="handleInput('4', 4)">4</button>
+        <button class="btn-5" onclick="handleInput('5', 5)">5</button>
+        <button class="btn-6" onclick="handleInput('6', 6)">6</button>
+        <button class="op" onclick="addToDisplay('-')">-</button>
+        <button class="sci" onclick="addToDisplay('Math.abs(')">abs</button>
+
+        <button class="btn-1" onclick="handleInput('1', 1)">1</button>
+        <button class="btn-2" onclick="handleInput('2', 2)">2</button>
+        <button class="btn-3" onclick="handleInput('3', 3)">3</button>
+        <button class="op" onclick="addToDisplay('+')">+</button>
+        <button class="sci" onclick="addToDisplay('.')">.</button>
+
+        <button class="btn-0" style="grid-column: span 2;" onclick="handleInput('0', 0)">0</button>
+        <button class="equal" onclick="startRaceAnimation()">CHECKERED FLAG (=)</button>
+    </div>
+</div>
+
+<div id="animation-layer">
+    <div class="lights-container">
+        <div class="light" id="L1"></div>
+        <div class="light" id="L2"></div>
+        <div class="light" id="L3"></div>
+        <div class="light" id="L4"></div>
+        <div class="light" id="L5"></div>
+    </div>
+    <div id="car-container">
+        <div class="result-bubble" id="bubble">0</div>
+        <div class="car-emoji">🏎️</div>
+    </div>
+</div>
+
+<script>
+    const displayElement = document.getElementById('display');
+    const animationLayer = document.getElementById('animation-layer');
+    const carContainer = document.getElementById('car-container');
+    const resultBubble = document.getElementById('bubble');
+
+    // DICCIONARIO COMPLETO DE AUDIOS F1 (0-9)
+    const audioFiles = {
+        0: new Audio('https://archive.org/download/0_20260317/0.m4a'),
+        1: new Audio('https://archive.org/download/1_20260324_20260324_1623/1.m4a'),
+        2: new Audio('https://archive.org/download/2_20260324_20260324_1628/2.m4a'),
+        3: new Audio('https://archive.org/download/3_20260324_20260324_1631/3.m4a'),
+        4: new Audio('https://archive.org/download/4_20260324_20260324_1637/4.m4a'),
+        5: new Audio('https://archive.org/download/5_20260324_202603/5.m4a'),
+        6: new Audio('https://archive.org/download/6_20260324_20260324_1703/6.m4a'),
+        7: new Audio('https://archive.org/download/7_20260324_20260324_1706/7.m4a'),
+        8: new Audio('https://archive.org/download/8_20260324_20260324/8.m4a'),
+        9: new Audio('https://archive.org/download/9_20260324/9.m4a')
+    };
+
+    function handleInput(val, audioIndex) {
+        if (audioFiles[audioIndex]) {
+            audioFiles[audioIndex].currentTime = 0;
+            audioFiles[audioIndex].play().catch(() => {});
+        }
+        addToDisplay(val);
+    }
+
+    function addToDisplay(value) {
+        if (displayElement.value === '0' && value !== '.') {
+            displayElement.value = value;
+        } else {
+            displayElement.value += value;
+        }
+    }
+
+    function clearDisplay() {
+        displayElement.value = '0';
+    }
+
+    async function startRaceAnimation() {
+        let result;
+        try {
+            let expression = displayElement.value.replace(/×/g, '*').replace(/÷/g, '/');
+            result = eval(expression);
+            if (typeof result === 'number' && !Number.isInteger(result)) {
+                result = parseFloat(result.toFixed(4));
+            }
+        } catch (error) {
+            result = "D.N.F.";
+        }
+
+        if (result === undefined) return;
+
+        const displayRect = displayElement.getBoundingClientRect();
+        carContainer.style.top = (displayRect.top - 70) + 'px';
+        animationLayer.style.display = 'block';
+        
+        // Semáforo
+        for (let i = 1; i <= 5; i++) {
+            await new Promise(r => setTimeout(r, 500));
+            document.getElementById('L' + i).classList.add('red');
+        }
+
+        await new Promise(r => setTimeout(r, 700));
+        
+        for (let i = 1; i <= 5; i++) document.getElementById('L' + i).classList.remove('red');
+        document.getElementById('L5').classList.add('green');
+
+        // Carrera
+        resultBubble.innerText = result;
+        carContainer.style.right = 'calc(50% - 40px)'; 
+        
+        await new Promise(r => setTimeout(r, 4000));
+        
+        animationLayer.style.display = 'none';
+        carContainer.style.right = '-300px';
+        document.getElementById('L5').classList.remove('green');
+        displayElement.value = result;
+    }
+</script>
+
+</body>
+</html>
